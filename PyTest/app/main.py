@@ -1,3 +1,6 @@
+from fastapi.responses import Response
+# ajuste o import conforme sua pasta
+from .pdf_report import generate_kidney_report_pdf
 from pathlib import Path
 from typing import Any, Dict
 
@@ -274,4 +277,31 @@ def avaliar_risco(questionario: ScreeningQuestionnaire):
         predicao_bruta=pred.item() if hasattr(pred, "item") else pred,
         orientacoes=orientacoes,
         aviso_medico="Esta ferramenta tem caráter informativo e de triagem inicial; não substitui diagnóstico médico.",
+    )
+
+
+class PdfReportRequest(BaseModel):
+    questionario: Dict[str, Any]
+    resultado: ScreeningResponse
+
+
+@app.post("/relatorio-pdf")
+def gerar_relatorio_pdf(payload: PdfReportRequest):
+    try:
+        pdf_bytes = generate_kidney_report_pdf(
+            questionario=payload.questionario,
+            resultado=payload.resultado.model_dump(),
+        )
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500, detail=f"Erro ao gerar relatório PDF: {exc}"
+        ) from exc
+
+    return Response(
+        content=pdf_bytes,
+        media_type="application/pdf",
+        headers={
+            "Content-Disposition": 'attachment; filename="relatorio-kidneyguard.pdf"',
+            "Cache-Control": "no-store",
+        },
     )
