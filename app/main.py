@@ -178,7 +178,6 @@ def _prepare_features(payload: ScreeningQuestionnaire) -> pd.DataFrame:
 
 
 def _calculate_clinical_score(data: Dict[str, Any]) -> int:
-    """Calcula um score complementar de fatores clínicos informados no formulário."""
     score = 0
     if (data.get("Age") or 0) >= 60:
         score += 1
@@ -272,6 +271,7 @@ def health_check():
 def avaliar_risco(questionario: ScreeningQuestionnaire):
     try:
         features_df = _prepare_features(questionario)
+
         pred = model.predict(features_df)[0]
         pred_int = int(pred.item() if hasattr(pred, "item") else pred)
 
@@ -281,6 +281,7 @@ def avaliar_risco(questionario: ScreeningQuestionnaire):
             classes = list(model.classes_)
             idx_pos = classes.index(1) if 1 in classes else len(probs) - 1
             prob_risco = float(probs[idx_pos])
+
     except Exception as exc:
         raise HTTPException(
             status_code=400, detail=f"Erro ao processar triagem: {exc}") from exc
