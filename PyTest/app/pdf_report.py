@@ -1,8 +1,11 @@
 from datetime import datetime
+from pathlib import Path
 from typing import Any, Dict, List
 from zoneinfo import ZoneInfo
 
 from fpdf import FPDF
+
+LOGO_PATH = Path(__file__).resolve().parent / "logo.png"
 
 FIELD_LABELS: Dict[str, str] = {
     "Age": "Idade (anos)",
@@ -57,16 +60,36 @@ def _format_value(key: str, value: Any) -> str:
 
 
 class _KidneyReportPDF(FPDF):
+    def __init__(self, logo_path: Path | None = None, *args: Any, **kwargs: Any) -> None:
+        super().__init__(*args, **kwargs)
+        self.logo_path = logo_path
+
     def header(self) -> None:
+        top_y = self.get_y()
+        # largura em mm (altura calculada automaticamente pelo FPDF)
+        logo_w = 14.0
+        has_logo = bool(self.logo_path and self.logo_path.is_file())
+
+        text_x = self.l_margin + (logo_w + 4.0 if has_logo else 0.0)
+
+        if has_logo and self.logo_path is not None:
+            self.image(str(self.logo_path), x=self.l_margin, y=top_y, w=logo_w)
+
+        self.set_xy(text_x, top_y)
         self.set_font("Helvetica", "B", 15)
         self.set_text_color(15, 23, 42)
         self.cell(0, 8, _safe_text("Relatorio de Avaliacao Renal"),
                   new_x="LMARGIN", new_y="NEXT")
+
+        self.set_x(text_x)
         self.set_font("Helvetica", "", 9)
         self.set_text_color(71, 85, 105)
-        self.cell(0, 5, _safe_text("Sistema: KidneyGuard"),
+        self.cell(0, 5, _safe_text("KidneyGuard"),
                   new_x="LMARGIN", new_y="NEXT")
-        self.ln(3)
+
+        # Garante que o cursor fique abaixo do logo e do texto antes do corpo
+        bottom_y = max(self.get_y(), top_y + logo_w)
+        self.set_xy(self.l_margin, bottom_y + 3)
 
     def section_title(self, title: str) -> None:
         self.ln(3)
@@ -119,8 +142,11 @@ class _KidneyReportPDF(FPDF):
 def generate_kidney_report_pdf(
     questionario: Dict[str, Any],
     resultado: Dict[str, Any],
+    logo_path: Path | str | None = LOGO_PATH,
 ) -> bytes:
-    pdf = _KidneyReportPDF(orientation="P", unit="mm", format="A4")
+    resolved_logo = Path(logo_path) if logo_path is not None else None
+    pdf = _KidneyReportPDF(logo_path=resolved_logo,
+                           orientation="P", unit="mm", format="A4")
     pdf.set_auto_page_break(auto=True, margin=15)
     pdf.add_page()
 
