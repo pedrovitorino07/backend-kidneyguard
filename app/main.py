@@ -1,6 +1,3 @@
-from fastapi.responses import Response
-# ajuste o import conforme sua pasta
-from .pdf_report import generate_kidney_report_pdf
 from pathlib import Path
 from typing import Any, Dict
 
@@ -9,7 +6,10 @@ import numpy as np
 import pandas as pd
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import Response
 from pydantic import BaseModel, ConfigDict, Field
+
+from .pdf_report import generate_kidney_report_pdf
 
 BASE_DIR = Path(__file__).resolve().parents[2]
 MODEL_PATH = BASE_DIR / "backend" / "model" / "kidneyguard_modelo_drc.joblib"
@@ -22,9 +22,15 @@ app = FastAPI(
 
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["*"],
-    allow_credentials=True,
-    allow_methods=["*"],
+    allow_origins=[
+        "http://localhost:5500",
+        "http://127.0.0.1:5500",
+        "http://localhost:3000",
+        "http://127.0.0.1:3000",
+        "null",
+    ],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
     allow_headers=["*"],
 )
 
@@ -91,7 +97,6 @@ DEFAULT_FEATURE_VALUES: Dict[str, Any] = {
 
 
 class ScreeningQuestionnaire(BaseModel):
-
     model_config = ConfigDict(extra="allow")
 
     Age: float = Field(..., ge=0, le=120, description="Idade em anos")
@@ -173,6 +178,7 @@ def _prepare_features(payload: ScreeningQuestionnaire) -> pd.DataFrame:
 
 
 def _calculate_clinical_score(data: Dict[str, Any]) -> int:
+    """Calcula um score complementar de fatores clínicos informados no formulário."""
     score = 0
     if (data.get("Age") or 0) >= 60:
         score += 1
@@ -193,29 +199,46 @@ def _calculate_clinical_score(data: Dict[str, Any]) -> int:
     return score
 
 
-def _build_guidance(is_high_risk: bool, score_risco: int, data: Dict[str, Any]) -> tuple[str, list[str]]:
+def _interpret_model_prediction(
+    pred_label: int,
+    prob_risco: float | None,
+    score_risco: int,
+) -> tuple[bool, str]:
+    high_prob = prob_risco is not None and prob_risco >= 0.98
+    mod_prob = prob_risco is not None and prob_risco >= 0.96
+
+    if score_risco >= 4 or (high_prob and score_risco >= 2):
+        return True, "Risco Elevado / Atenção"
+
+    if score_risco >= 2 or (mod_prob and score_risco >= 1):
+        return False, "Risco Moderado / Acompanhamento"
+
+    if prob_risco is None and pred_label == 1 and score_risco >= 2:
+        return True, "Risco Elevado / Atenção"
+
+    return False, "Risco Baixo / Preventivo"
+
+
+def _build_guidance(risco_detectado: bool, nivel_risco: str, data: Dict[str, Any]) -> list[str]:
     orientacoes: list[str] = []
 
-    if is_high_risk:
-        nivel = "Risco Elevado / Atenção"
+    if risco_detectado:
         orientacoes.append(
-            "Os sinais e respostas indicam maior atenção à saúde renal. Procure um médico ou clínico geral para avaliação detalhada."
+            f"Classificação do modelo ({nivel_risco}): os dados inseridos apontam sinal de atenção à saúde renal. Procure um médico ou clínico geral para avaliação."
         )
         orientacoes.append(
-            "Converse com o profissional sobre exames básicos de acompanhamento, como creatinina sérica, taxa de filtração glomerular (TFG/GFR) e exame de urina."
+            "Converse com um profissional de saúde sobre exames básicos de acompanhamento, como creatinina sérica, taxa de filtração glomerular (TFG/GFR) e exame de urina."
         )
-    elif score_risco >= 2:
-        nivel = "Risco Moderado / Acompanhamento"
+    elif "Moderado" in nivel_risco:
         orientacoes.append(
-            "Há alguns fatores de risco leves a moderados para atenção renal. Vale acompanhar de perto e conversar com um profissional de saúde."
+            f"Classificação do modelo ({nivel_risco}): a probabilidade estimada ficou em faixa intermediária. Vale acompanhar e conversar com um profissional de saúde."
         )
         orientacoes.append(
-            "Mantenha hábitos saudáveis e considere check-ups periódicos com avaliação de pressão, glicemia e exames renais básicos."
+            "Mantenha hábitos saudáveis e realize check-ups periódicos com avaliação de pressão, glicemia e exames renais básicos."
         )
     else:
-        nivel = "Risco Baixo / Preventivo"
         orientacoes.append(
-            "No rastreio atual não foi identificado sinal de alerta crítico, mas manter bons hábitos continua essencial para proteger os rins."
+            f"Classificação do modelo ({nivel_risco}): não foi indicado risco elevado nesta triagem, mas manter bons hábitos continua essencial para proteger os rins."
         )
         orientacoes.append(
             "Realize check-ups periódicos e monitore sua saúde conforme orientação médica."
@@ -237,7 +260,7 @@ def _build_guidance(is_high_risk: bool, score_risco: int, data: Dict[str, Any]) 
         orientacoes.append(
             "Reduzir ou cessar o tabagismo traz benefícios diretos para a circulação e a proteção renal.")
 
-    return nivel, orientacoes
+    return orientacoes
 
 
 @app.get("/")
@@ -250,6 +273,7 @@ def avaliar_risco(questionario: ScreeningQuestionnaire):
     try:
         features_df = _prepare_features(questionario)
         pred = model.predict(features_df)[0]
+        pred_int = int(pred.item() if hasattr(pred, "item") else pred)
 
         prob_risco: float | None = None
         if hasattr(model, "predict_proba"):
@@ -263,18 +287,17 @@ def avaliar_risco(questionario: ScreeningQuestionnaire):
 
     data_dict = questionario.model_dump()
     score_risco = _calculate_clinical_score(data_dict)
-    is_high_risk = score_risco >= 5
-
-    nivel_risco, orientacoes = _build_guidance(
-        is_high_risk, score_risco, data_dict)
+    risco_detectado, nivel_risco = _interpret_model_prediction(
+        pred_int, prob_risco, score_risco)
+    orientacoes = _build_guidance(risco_detectado, nivel_risco, data_dict)
 
     return ScreeningResponse(
-        risco_detectado=is_high_risk,
+        risco_detectado=risco_detectado,
         nivel_risco=nivel_risco,
         probabilidade_risco=round(
             prob_risco, 4) if prob_risco is not None else None,
         score_fatores_risco=score_risco,
-        predicao_bruta=pred.item() if hasattr(pred, "item") else pred,
+        predicao_bruta=pred_int,
         orientacoes=orientacoes,
         aviso_medico="Esta ferramenta tem caráter informativo e de triagem inicial; não substitui diagnóstico médico.",
     )
@@ -294,8 +317,7 @@ def gerar_relatorio_pdf(payload: PdfReportRequest):
         )
     except Exception as exc:
         raise HTTPException(
-            status_code=500, detail=f"Erro ao gerar relatório PDF: {exc}"
-        ) from exc
+            status_code=500, detail=f"Erro ao gerar relatório PDF: {exc}") from exc
 
     return Response(
         content=pdf_bytes,
