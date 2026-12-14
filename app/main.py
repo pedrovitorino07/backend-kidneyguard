@@ -11,7 +11,7 @@ from pydantic import BaseModel, ConfigDict, Field
 
 from .pdf_report import generate_kidney_report_pdf
 
-BASE_DIR = Path(__file__).resolve().parents[2]
+BASE_DIR = Path(__file__).resolve().parents[1]
 MODEL_PATH = BASE_DIR / "backend" / "model" / "kidneyguard_modelo_drc.joblib"
 
 app = FastAPI(
