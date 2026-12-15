@@ -12,26 +12,20 @@ Projeto acadêmico de **Machine Learning + Aplicação Full Stack** para triagem
 ## Estrutura do Repositório
 
 ```text
-kidneyguard-mvp/
+backend-kidneyguard/
 ├── notebook/
-│   └── KidneyGuard.ipynb                  # Notebook no Google Colab (treinamento, comparação e exportação)
+│   └── KidneyGuard.ipynb              # Treinamento, comparação e exportação do modelo
+├── app/
+│   ├── main.py                        # Endpoints FastAPI (GET /, POST /avaliar, POST /relatorio-pdf)
+│   ├── schemas.py                     # Esquemas de dados
+│   ├── pdf_report.py                  # Geração de relatório em PDF (fpdf2)
+│   └── logo.png
 ├── backend/
-│   ├── app/
-│   │   ├── main.py                        # Endpoints FastAPI (GET /, POST /avaliar, POST /relatorio-pdf)
-│   │   ├── schemas.py                     # Esquemas de dados
-│   │   ├── pdf_report.py                  # Geração de relatório em PDF (fpdf2)
-│   │   └── logo.png                       # Identidade visual do relatório
-│   ├── backend/
-│   │   ├── data/
-│   │   │   └── kidneyguard_test_dataset.csv
-│   │   └── model/
-│   │       └── kidneyguard_modelo_drc.joblib
-│   ├── tests/
-│   │   └── test_model_performance.py      # Validação de métricas e thresholds com PyTest
-│   ├── .gitignore
-│   └── requirements.txt
-├── frontend/
-│   └── ...                                # Interface web em HTML/CSS/JS
+│   ├── data/kidneyguard_test_dataset.csv
+│   └── model/kidneyguard_modelo_drc.joblib
+├── tests/
+│   └── test_model_performance.py      # Validação de métricas e thresholds com PyTest
+├── requirements.txt
 └── README.md
 ```
 
