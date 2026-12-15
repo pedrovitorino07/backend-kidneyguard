@@ -2,7 +2,7 @@
 
 ## Links do Projeto
 
-- **Notebook (Google Colab):** https://colab.research.google.com/github/pedrovitorino07/backend-kidneyguard/blob/main/notebook/KidneyGuard.ipynb
+- **Notebook (Google Colab):** [https://colab.research.google.com/github/pedrovitorino07/backend-kidneyguard/blob/main/notebook/KidneyGuard.ipynb](https://colab.research.google.com/drive/1vGVvVcwqTSFj05nwpeWS97BuFR7zHRSk?usp=sharing)
 - **Front-end:** https://github.com/pedrovitorino07/frontend-kidneyguard
 
 Projeto acadêmico de **Machine Learning + Aplicação Full Stack** para triagem inicial de risco de Doença Renal Crônica (DRC), combinando classificação binária em `scikit-learn`, API em **FastAPI**, interface web em **HTML/CSS/JS** e testes automatizados com **PyTest**.
