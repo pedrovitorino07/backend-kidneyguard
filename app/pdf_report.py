@@ -87,7 +87,6 @@ class _KidneyReportPDF(FPDF):
         self.cell(0, 5, _safe_text("KidneyGuard"),
                   new_x="LMARGIN", new_y="NEXT")
 
-        # Garante que o cursor fique abaixo do logo e do texto antes do corpo
         bottom_y = max(self.get_y(), top_y + logo_w)
         self.set_xy(self.l_margin, bottom_y + 3)
 
@@ -181,7 +180,7 @@ def generate_kidney_report_pdf(
         ("Risco Detectado", risco_fmt),
         ("Score de Fatores de Risco", str(resultado.get(
             "score_fatores_risco", "Nao informado"))),
-        ("Probabilidade Estimada (Modelo)", prob_fmt),
+        ("Saída bruta do modelo (referência)", prob_fmt),
         ("Predicao Bruta do Modelo", str(
             resultado.get("predicao_bruta", "Nao informado"))),
     ]
