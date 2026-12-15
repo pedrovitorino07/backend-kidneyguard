@@ -2,7 +2,7 @@
 
 ## Links do Projeto
 
-- **Notebook (Google Colab):** [https://colab.research.google.com/github/pedrovitorino07/backend-kidneyguard/blob/main/notebook/KidneyGuard.ipynb](https://colab.research.google.com/drive/1vGVvVcwqTSFj05nwpeWS97BuFR7zHRSk?usp=sharing)
+- **Notebook (Google Colab):** [Abrir no Colab](https://colab.research.google.com/github/pedrovitorino07/backend-kidneyguard/blob/main/notebook/KidneyGuard.ipynb)
 - **Front-end:** https://github.com/pedrovitorino07/frontend-kidneyguard
 
 Projeto acadêmico de **Machine Learning + Aplicação Full Stack** para triagem inicial de risco de Doença Renal Crônica (DRC), combinando classificação binária em `scikit-learn`, API em **FastAPI**, interface web em **HTML/CSS/JS** e testes automatizados com **PyTest**.
@@ -36,7 +36,7 @@ backend-kidneyguard/
 O modelo `.joblib` foi exportado com `scikit-learn==1.6.1`, sendo recomendado o uso de **Python 3.12**:
 
 ```powershell
-cd kidneyguard-mvp\backend
+cd backend-kidneyguard
 py -3.12 -m venv .venv
 .\.venv\Scripts\Activate.ps1
 python -m pip install --upgrade pip
@@ -53,7 +53,7 @@ A API ficará disponível em `http://127.0.0.1:8000` (documentação interativa 
 
 ### 2. Testes Automatizados com PyTest
 
-Com o `.venv` ativado dentro de `kidneyguard-mvp\backend`:
+Com o `.venv` ativado dentro de `backend-kidneyguard`:
 
 ```powershell
 pytest -v -s
@@ -63,7 +63,7 @@ O teste valida o formato das predições e exige que o modelo atinja limites mí
 
 ### 3. Front-end
 
-Abra o arquivo `index.html` da pasta `frontend/` no navegador (ou sirva a pasta `frontend/` com um servidor local, como Live Server / `python -m http.server 5500` dentro de `kidneyguard-mvp\frontend`), mantendo o back-end rodando em `http://127.0.0.1:8000`.
+Clone o repositório do front-end (https://github.com/pedrovitorino07/frontend-kidneyguard), abra o `index.html` no navegador (ou sirva a pasta com Live Server / `python -m http.server 5500` dentro dela), mantendo o back-end rodando em `http://127.0.0.1:8000`.
 
 ## Limitações Conhecidas do MVP
 
